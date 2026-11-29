@@ -886,3 +886,9 @@ button.chip { border: 0; font: inherit; font-size: var(--fs-s); font-weight: 600
 .yb-item { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; font: inherit; font-size: var(--fs-m); cursor: pointer; }
 .yb-sec.once h3 { border-bottom-color: var(--hl-warn); }
 .yb-note { margin: 0 0 4px; font-size: var(--fs-s); line-height: 1.6; color: var(--ink-2); }
+
+/* 家計のゆとりのシートは高さを固定する（年を送っても ‹ › と「内訳を見る」の位置が動かない） */
+.sheet.short.hl-sheet { height: min(600px, calc(100% - 28px)); }
+.hl-sheet .sheet-body { flex: 1; min-height: 0; }
+.hl-sheet .hl-reasons { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.hl-sheet .hl-actions { margin-top: auto; }

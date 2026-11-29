@@ -39,6 +39,7 @@ export function YearHealthSheet({ close, props }: SheetProps) {
       title={`${year}年の家計のゆとり`}
       onClose={close}
       short
+      className="hl-sheet"
       head={
         <span className="minipager">
           <button disabled={i <= 0} onClick={() => setYear(list[i - 1].year)} aria-label="前の年">

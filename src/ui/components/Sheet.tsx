@@ -16,6 +16,8 @@ export function Sheet(props: {
   head?: ReactNode;
   /** 入力シート: 予算のプレビューを下に出す */
   preview?: boolean;
+  /** シートに付けるクラス（高さを固定したいシートなど） */
+  className?: string;
 }) {
   const { closing } = useContext(SheetState);
   const ref = useRef<HTMLDivElement>(null);
@@ -41,7 +43,7 @@ export function Sheet(props: {
   return (
     <>
       <div className={`scrim${closing ? ' closing' : ''}`} onClick={close} />
-      <div className={`sheet${props.short ? ' short' : ''}${closing ? ' closing' : ''}`} role="dialog" aria-modal="true" aria-label={props.title} ref={ref} tabIndex={-1}>
+      <div className={`sheet${props.short ? ' short' : ''}${props.className ? ` ${props.className}` : ''}${closing ? ' closing' : ''}`} role="dialog" aria-modal="true" aria-label={props.title} ref={ref} tabIndex={-1}>
         <div
           className="grab"
           onTouchStart={(e: TouchEvent) => (startY.current = e.touches[0].clientY)}

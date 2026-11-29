@@ -876,6 +876,35 @@ describe('家計のゆとり（年ごとの緑・黄・赤）', () => {
   }
 });
 
+describe('家計のゆとりのシートの高さ', () => {
+  for (const size of [[390, 844], [375, 560]]) {
+    it(`${size.join('×')}: 年を続けて送っても ‹ › と「内訳を見る」の位置が動かない`, async () => {
+      const { ctx, page } = await open(size);
+      await settle(page);
+      await page.click('nav button:nth-child(2)');
+      await page.waitForSelector('.hstrip svg rect[data-level]');
+      const box = await page.locator('.hstrip svg').boundingBox();
+      await page.mouse.click(box.x + 2, box.y + 6);
+      await page.waitForTimeout(450);
+      const sheet = page.locator('.sheet:not(.closing)').last();
+      const next = sheet.locator('button[aria-label="次の年"]');
+      const pos = async () => [(await next.boundingBox()).y, (await sheet.locator('.hl-actions .btn.primary').boundingBox()).y];
+      const first = await pos();
+      // 判定や前年からの変化・できごとの数が違う年をまたいで送る（購入・出産・入学・退職のあたりも通る）
+      for (let k = 0; k < 40; k++) {
+        await next.click();
+        await page.waitForTimeout(60);
+        const p = await pos();
+        assert.ok(Math.abs(p[0] - first[0]) < 0.5, `${k}: ‹ › が動いた ${first[0]} → ${p[0]}`);
+        assert.ok(Math.abs(p[1] - first[1]) < 0.5, `${k}: 内訳を見るが動いた ${first[1]} → ${p[1]}`);
+        if (k % 8 === 0) assert.ok((await sheetOverflow(page)) <= 1, `${k}: はみ出さない`);
+      }
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    });
+  }
+});
+
 describe('家計のゆとりの内訳', () => {
   for (const size of [[390, 844], [375, 560]]) {
     it(`${size.join('×')}: 年の詳しい内容 → 内訳を見る で、全項目・前年からの変化・予備資金の説明が出る`, async () => {
