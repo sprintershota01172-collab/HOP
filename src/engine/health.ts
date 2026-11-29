@@ -11,7 +11,7 @@
  *   赤: 資産（現金・積立・投資）が尽きる / 年末の資産が予備資金を下回る
  *   黄: いまのペースだと資産が10年以内に尽きる（計算の終わりまでに尽きる場合）/ 現金が足りず投資の取崩しが要る
  */
-import { incomeOf, spendOf, type SimResult } from './simulate';
+import { incomeOf, spendOf, type Part, type PartCat, type SimResult } from './simulate';
 import { yenText } from './text';
 import type { Yen, YM } from './types';
 import { ymMonth, ymYear } from './ym';
@@ -62,6 +62,8 @@ export interface YearHealth {
   /** 年内で現金がいちばん少ない月と額 */
   cashMin: Yen;
   cashMinYM: YM;
+  /** 現金がいちばん少ない月の「毎月かかる支出」（生活費・住宅費・教育費・保険・ローン。積立・イベントを除く） */
+  need: Yen;
   /** その月の予備資金の目安（毎月かかる支出 × 予備資金の月数） */
   reserve: Yen;
   reserveMonths: number;
@@ -88,18 +90,21 @@ export function yearHealth(sim: SimResult, opt: { reserveMonths: number; retireA
   const lastYear = ymYear(sim.rows[sim.rows.length - 1]?.ym ?? 0);
   const retireYear = ymYear(opt.retireAllYM);
   const rm = Math.max(0, opt.reserveMonths);
+  const { onceIn: oIn, onceOut: oOut } = onceByMonth(sim);
+  const idx = new Map(sim.rows.map((r, i) => [r.ym, i]));
   const out: YearHealth[] = [];
   for (const [year, rows] of byYear) {
     const n = rows.length;
     let inc = 0, onceIn = 0, spend = 0, once = 0, contrib = 0, fund = 0;
     // ボーナスのない月だけの収支（一時的なものを除く）
     let nbInc = 0, nbSpend = 0, nb = 0;
-    let cashMin = Infinity, cashMinYM = rows[0].ym, reserve = 0, ratioMin = Infinity, assetsMin = Infinity;
+    let cashMin = Infinity, cashMinYM = rows[0].ym, need = 0, reserve = 0, ratioMin = Infinity, assetsMin = Infinity;
     for (const r of rows) {
-      const oi = r.retireBonus + r.gift;
+      const k = idx.get(r.ym)!;
+      const oi = oIn[k];
       inc += incomeOf(r) - oi;
       onceIn += oi;
-      const os = r.housingOnce + r.educationOnce + r.otherExpense;
+      const os = oOut[k];
       spend += spendOf(r) - os;
       once += os;
       contrib += r.contrib;
@@ -112,6 +117,7 @@ export function yearHealth(sim: SimResult, opt: { reserveMonths: number; retireA
       if (r.cash < cashMin) {
         cashMin = r.cash;
         cashMinYM = r.ym;
+        need = Math.round(r.need);
         reserve = Math.round(rm * r.need);
       }
       if (r.need > 0) ratioMin = Math.min(ratioMin, r.cash / r.need);
@@ -171,10 +177,44 @@ export function yearHealth(sim: SimResult, opt: { reserveMonths: number; retireA
     reasons.sort((a, b) => rank(b.level) - rank(a.level));
     out.push({
       year, level, retired, reasons, months: n, income, spend: spendM, surplus, noBonus, rate, saving, once, onceIncome: onceIn, net,
-      cashMin, cashMinYM, reserve, reserveMonths: rm, cashMonths, assets, runway,
+      cashMin, cashMinYM, need, reserve, reserveMonths: rm, cashMonths, assets, runway,
     });
   }
   return out;
+}
+
+const SPEND_CATS = new Set<PartCat>(['living', 'housing', 'education', 'insurance', 'other']);
+
+/** 一時的な収入か（iDeCoの節税は毎年12月に戻るので、ふだんの収入として扱う） */
+export const isOnceIncome = (p: Pick<Part, 'cat' | 'key' | 'once'>) => p.cat === 'income' && !!p.once && !p.key.startsWith('ideco:');
+/** 一時的な支出か（頭金・諸費用・入学金・1回きりや数年ごとのイベントなど） */
+export const isOnceSpend = (p: Pick<Part, 'cat' | 'once'>) => SPEND_CATS.has(p.cat) && !!p.once;
+
+/**
+ * 月ごとの一時的な収入・支出。項目ごとの金額（detail 付きの計算）があればそれで分ける
+ * （学資保険の満期金・イベントの臨時収入・家の売却なども一時的な収入に入る）。
+ * ない場合は、退職金・援助と、頭金など・入学金・イベントの支出を一時的とみなす。
+ */
+function onceByMonth(sim: SimResult): { onceIn: number[]; onceOut: number[] } {
+  const n = sim.rows.length;
+  const onceIn = new Array<number>(n).fill(0);
+  const onceOut = new Array<number>(n).fill(0);
+  if (sim.parts) {
+    for (const p of sim.parts) {
+      const into = isOnceIncome(p) ? onceIn : isOnceSpend(p) ? onceOut : null;
+      if (into) for (let i = 0; i < n; i++) into[i] += p.v[i];
+    }
+    for (let i = 0; i < n; i++) {
+      onceIn[i] = Math.round(onceIn[i]);
+      onceOut[i] = Math.round(onceOut[i]);
+    }
+  } else {
+    sim.rows.forEach((r, i) => {
+      onceIn[i] = r.retireBonus + r.gift;
+      onceOut[i] = r.housingOnce + r.educationOnce + r.otherExpense;
+    });
+  }
+  return { onceIn, onceOut };
 }
 
 const rank = (l: HealthLevel) => (l === 'tight' ? 2 : l === 'warn' ? 1 : 0);

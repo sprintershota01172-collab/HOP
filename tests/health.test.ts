@@ -102,3 +102,43 @@ describe('家計のゆとり（年ごとの緑・黄・赤）', () => {
     assert.equal(healthSpan(h, 1900), null);
   });
 });
+
+describe('一時的な収入でその年だけ「ゆとり」にならない', () => {
+  it('臨時収入（1回だけのイベント）や学資保険の満期金は、月平均の収入に入れない', async () => {
+    const { toYM } = await import('../src/engine/ym');
+    const base = household({ children: 3, spouseNet: 0 });
+    const h0 = computeView(base).fp!.health;
+    const i = h0.findIndex((x, k) => k > 0 && k < h0.length - 1 && !x.retired && x.level !== 'ok' && h0[k - 1].level !== 'ok' && h0[k + 1].level !== 'ok');
+    assert.ok(i > 0, '黄・赤が続く年がある');
+    const Y = h0[i].year;
+    const d = withPlan(base, (p) => {
+      p.events.push({ id: 'ev-x', name: '満期金', icon: 'gift', kind: 'income', pattern: 'once', amount: 3_000_000, startYM: toYM(Y, 6), endYM: null, everyYears: 1, inflate: false });
+    });
+    const y = computeView(d).fp!.health.find((x) => x.year === Y)!;
+    assert.equal(y.onceIncome, 3_000_000, '一時的な収入として数える');
+    assert.equal(y.income, h0[i].income, '月平均の収入は変わらない');
+    assert.notEqual(y.level, 'ok', `${Y}年だけ緑にならない`);
+  });
+});
+
+describe('1年分の内訳', () => {
+  it('収入・支出の合計は、家計のゆとりの月平均と一致し、前年からの変化を出す', async () => {
+    const { computeAll } = await import('../src/engine/index');
+    const { yearBreakdown } = await import('../src/engine/yearbreak');
+    const c = computeAll(household({ children: 2 }));
+    const h = yearHealth(c.fp!.sim, { reserveMonths: 3, retireAllYM: c.resolved.retireAllYM });
+    for (const x of h) {
+      const b = yearBreakdown(c.fp!.sim, x.year)!;
+      const inc = b.groups.find((g) => g.key === 'income')?.total ?? 0;
+      const sp = b.groups.filter((g) => ['living', 'housing', 'education', 'insurance', 'other'].includes(g.key)).reduce((a, g) => a + g.total, 0);
+      assert.ok(Math.abs(inc - x.income * x.months) <= 12 * x.months, `${x.year} 収入`);
+      assert.ok(Math.abs(sp - x.spend * x.months) <= 12 * x.months, `${x.year} 支出`);
+      if (b.prevYear != null) {
+        // 前年からの変化の合計は、余りの変化とおおむね一致（1,000円未満の変化は出さないぶんの差）
+        const sum = b.diffs.reduce((a, d) => a + d.effect, 0);
+        const prev = h.find((z) => z.year === x.year - 1)!;
+        assert.ok(Math.abs(sum - (x.surplus - prev.surplus)) <= 1000 * 12, `${x.year} 変化 ${sum} vs ${x.surplus - prev.surplus}`);
+      }
+    }
+  });
+});

@@ -10,7 +10,7 @@ import { Home } from './screens/Home';
 import { Loan } from './screens/Loan';
 import { Memo } from './screens/Memo';
 import { HouseDetailSheet, HouseEditSheet, WeightsSheet } from './sheets/house';
-import { YearHealthSheet } from './sheets/health';
+import { YearBreakSheet, YearHealthSheet } from './sheets/health';
 import { ChecklistSheet } from './sheets/checklist';
 import { BasisSheet, ConfirmSheet, FpBasisSheet, LoanTermsSheet, MemoEditSheet, JoinRoomSheet, MissingSheet, PrepayEditSheet, SaleSheet, SettingsSheet, WizardSheet } from './sheets/misc';
 import {
@@ -26,7 +26,7 @@ const SHEETS: Record<string, (p: SheetProps) => ReactElement | null> = {
   invest: InvestSheet, invEdit: InvEditSheet, goals: GoalsSheet, goalEdit: GoalEditSheet, events: EventsSheet, eventEdit: EventEditSheet,
   work: WorkSheet, workEdit: WorkEditSheet, housing: HousingSheet, houseTax: HouseTaxSheet, assumptions: AssumptionsSheet,
   basis: BasisSheet, fpBasis: FpBasisSheet, loanTerms: LoanTermsSheet, prepayEdit: PrepayEditSheet, missing: MissingSheet, sale: SaleSheet, memoEdit: MemoEditSheet, settings: SettingsSheet, joinRoom: JoinRoomSheet,
-  yearHealth: YearHealthSheet, checklist: ChecklistSheet,
+  yearHealth: YearHealthSheet, yearBreak: YearBreakSheet, checklist: ChecklistSheet,
   confirm: ConfirmSheet, wizard: WizardSheet, houseEdit: HouseEditSheet, houseDetail: HouseDetailSheet, weights: WeightsSheet,
 };
 

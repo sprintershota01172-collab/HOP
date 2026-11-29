@@ -876,6 +876,41 @@ describe('家計のゆとり（年ごとの緑・黄・赤）', () => {
   }
 });
 
+describe('家計のゆとりの内訳', () => {
+  for (const size of [[390, 844], [375, 560]]) {
+    it(`${size.join('×')}: 年の詳しい内容 → 内訳を見る で、全項目・前年からの変化・予備資金の説明が出る`, async () => {
+      const { ctx, page } = await open(size);
+      await settle(page);
+      await page.click('nav button:nth-child(2)');
+      await page.waitForSelector('.hstrip svg rect[data-level]');
+      const box = await page.locator('.hstrip svg').boundingBox();
+      await page.mouse.click(box.x + box.width * 0.1, box.y + 6);
+      await page.waitForTimeout(450);
+      assert.match(await page.locator('.sheet:not(.closing) .hl-prev').last().textContent(), /前年（\d{4}年）は.*余り（月平均）は/);
+      await page.click('.sheet:not(.closing) .hl-actions .btn.primary');
+      await page.waitForTimeout(450);
+      const sheet = page.locator('.sheet:not(.closing)').last();
+      const title = await sheet.locator('h2').textContent();
+      assert.match(title, /^\d{4}年の内訳$/);
+      assert.ok((await sheetOverflow(page)) <= 1, 'シートがはみ出さない（項目は中で縦に動かす）');
+      const heads = await sheet.locator('.yb-sec h3').allTextContents();
+      for (const h of ['前年', '収入', '生活費', '住宅費', '現金と予備資金', '判定のものさし']) assert.ok(heads.some((x) => x.startsWith(h)), `${h} がある: ${heads.join('|')}`);
+      assert.match(await sheet.locator('.yb-note').first().textContent(), /予備資金.*毎月かかる支出.*か月/);
+      // 月平均 → 年の合計
+      const m = await sheet.locator('.yb-eq .sum b').textContent();
+      await sheet.locator('.yb-unit button:has-text("年の合計")').click();
+      await page.waitForTimeout(150);
+      assert.notEqual(await sheet.locator('.yb-eq .sum b').textContent(), m);
+      // 前の年へ
+      await sheet.locator('button[aria-label="前の年"]').click();
+      await page.waitForTimeout(200);
+      assert.equal(await sheet.locator('h2').textContent(), `${Number(title.slice(0, 4)) - 1}年の内訳`);
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    });
+  }
+});
+
 describe('買う前のチェックリスト', () => {
   for (const size of [[390, 844], [375, 560]]) {
     it(`${size.join('×')}: ホームから開き、家計の自動判定・チェック・項目の追加ができ、再読み込み後も残る`, async () => {

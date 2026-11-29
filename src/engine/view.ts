@@ -8,6 +8,7 @@ import { afterPurchase, breakdown, levers, scenarioChecks, type AfterPurchase, t
 import { goalStatus, type GoalStatus } from './goals';
 import { yearHealth, type YearHealth } from './health';
 import { autoChecks, type AutoCheck } from './checklist';
+import { yearBreakdown, type YearBreak } from './yearbreak';
 import type { HouseEval } from './houses';
 import { computeAll, loanTrial, type Computed, type LoanWhatIf } from './index';
 import { tryLoan, type BankLimit, type Budget, type Context, type Fail, type Metrics, type ScenarioKey, type Tier, type TierKey, type TierResult } from './recommend';
@@ -109,7 +110,7 @@ export interface ViewModel {
   housingTax: HousingTaxView | null;
   /** 自己資金の算出に使った値 */
   downInfo: { cashBefore: Yen; needWithRent: Yen; gift: Yen; moving: Yen } | null;
-  fp: { basis: string; years: YearRow[]; months: MonthAsset[]; pies: { year: number; list: MonthPie[] }[]; goals: GoalStatus[]; warnings: SimWarning[]; health: YearHealth[] } | null;
+  fp: { basis: string; years: YearRow[]; months: MonthAsset[]; pies: { year: number; list: MonthPie[] }[]; goals: GoalStatus[]; warnings: SimWarning[]; health: YearHealth[]; breaks: YearBreak[] } | null;
   /** 買う前のチェックリストのうち、家計から自動で判定する項目 */
   buyChecks: AutoCheck[];
   ms: number;
@@ -165,6 +166,7 @@ export function computeView(data: AppData): ViewModel {
         goals: goalStatus(data.plan.goals, c.fp.sim),
         warnings: c.fp.sim.warnings,
         health: yearHealth(c.fp.sim, { reserveMonths: data.plan.assumptions.reserveMonths, retireAllYM: r.retireAllYM }),
+        breaks: c.fp.years.map((y) => yearBreakdown(c.fp!.sim, y.year)).filter((x): x is YearBreak => !!x),
       }
     : null;
   const hp = data.plan.housing;

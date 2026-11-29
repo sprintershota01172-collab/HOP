@@ -857,3 +857,32 @@ button.chip { border: 0; font: inherit; font-size: var(--fs-s); font-weight: 600
   .ck-detail { -webkit-line-clamp: 2; }
   .ck-auto { padding: 6px 10px; }
 }
+
+/* ---------- 家計のゆとり: 前年からの変化・内訳 ---------- */
+.hl-prev { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2, var(--bg)); }
+.hl-prev .hl-dot { margin: 0 3px 0 4px; vertical-align: -1px; }
+.hl-prev.changed { outline: 1.5px dashed var(--line); }
+.hl-diffs { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: var(--fs-s); }
+.hl-diffs > span { max-width: 100%; }
+.hl-actions { gap: 8px; flex: none; }
+.hl-actions .btn { min-width: 0; }
+.num.pos { color: var(--green-2); }
+.num.neg { color: var(--red); }
+.yb-top { flex: none; display: flex; flex-direction: column; gap: 8px; }
+.yb-unit { width: auto; flex: none; }
+.yb-unit button { padding: 0 12px; }
+.yb-eq { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.yb-eq > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 12px; background: var(--surface); min-width: 0; }
+.yb-eq span { font-size: var(--fs-xs); color: var(--ink-2); }
+.yb-eq b { font-size: var(--fs-l); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yb-eq .sum { background: color-mix(in srgb, var(--hl-ok) 14%, var(--surface)); }
+.yb-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px; padding-bottom: 12px; }
+.yb-sec { display: flex; flex-direction: column; }
+.yb-sec h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; padding-bottom: 4px; font-size: var(--fs-m); border-bottom: 2px solid var(--line); }
+.yb-sec h3 small { font-size: var(--fs-xs); font-weight: 400; color: var(--ink-3); }
+.yb-sec h3 b { margin-left: auto; font-size: var(--fs-m); }
+.yb-row { display: flex; align-items: baseline; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); font-size: var(--fs-m); color: var(--ink); }
+.yb-row b { font-size: var(--fs-m); white-space: nowrap; }
+.yb-item { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; font: inherit; font-size: var(--fs-m); cursor: pointer; }
+.yb-sec.once h3 { border-bottom-color: var(--hl-warn); }
+.yb-note { margin: 0 0 4px; font-size: var(--fs-s); line-height: 1.6; color: var(--ink-2); }

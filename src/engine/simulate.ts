@@ -720,7 +720,7 @@ function prepare(r: Resolved, inflationDelta: number, rec?: Parts): Pre {
       const an = x.annuity;
       if (an && m >= an.startYM && m < an.startYM + an.months) {
         insIn += an.monthly;
-        rec?.add(i, 'income', `ins:${x.id}`, `${x.name}の受取`, an.monthly, { sheet: 'insEdit', props: { id: x.id } });
+        rec?.add(i, 'income', `insAn:${x.id}`, `${x.name}の受取（年金形式）`, an.monthly, { sheet: 'insEdit', props: { id: x.id } });
       }
     }
     pre.insurance[i] = Math.round(ins);
